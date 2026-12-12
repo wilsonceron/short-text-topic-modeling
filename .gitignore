@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.config
+*.config~
+*~
+*.class
+customstopwords.txt
+data/
+output/
+*_markov/
+*_lda/
+*_lsa/
+.DS_Store

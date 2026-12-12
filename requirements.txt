@@ -1,0 +1,13 @@
+# Full research pipeline (src/). The synthetic example in examples/
+# needs only the Python 3 standard library.
+pandas>=1.5
+numpy>=1.23
+nltk>=3.8
+tweet-preprocessor>=0.6
+python-igraph>=0.10
+gensim>=4.3
+scikit-learn>=1.2
+umap-learn>=0.5
+matplotlib>=3.6
+wordcloud>=1.9
+Pillow>=9.0
