@@ -13,3 +13,8 @@ output/
 *_lda/
 *_lsa/
 .DS_Store
+
+# MkDocs build output and docs tooling
+site/
+.venv-docs/
+.cache/
