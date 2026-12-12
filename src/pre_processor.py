@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""
+Multilingual preprocessing for very short social-media posts.
+
+Uppercases the text, removes URLs, numbers, accents, punctuation,
+mentions, hashtags, emojis and reserved words, joins known compound
+expressions (for example ``BOM_DIA``) and normalizes domain vocabulary
+from the original Portuguese/Spanish fact-checking studies. Optional
+Portuguese stopword removal and RSLP stemming are applied on request.
+"""
+
 import unicodedata
 import nltk
 import re
@@ -19,21 +29,38 @@ from argparse import RawTextHelpFormatter
 p.set_options( p.OPT.EMOJI, p.OPT.MENTION,p.OPT.HASHTAG, p.OPT.RESERVED,p.OPT.NUMBER)
 
 def remove_url(tweet):
+	"""
+	Remove URLs from the text with a regular expression.
+	"""
 	URL_PATTERN =	re.compile(r'(?i)\b((?:https?://|www\d{0,3}[.]|[a-z0-9.\-]+[.][a-z]{2,4}/)(?:[^\s()<>]+|\(([^\s()<>]+|(\([^\s()<>]+\)))*\))+(?:\(([^\s()<>]+|(\([^\s()<>]+\)))*\)|[^\s`!()\[\]{};:\'".,<>?]))')
 	#URL_PATTERN  =	re.compile(r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\(\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+')
 	#		
 	return URL_PATTERN.sub(r'', tweet)
 
 def remove_accents(tweet): 
+	"""
+	Strip accents via Unicode NFKD normalization to ASCII.
+	"""
 	tweet	=	unicodedata.normalize('NFKD', tweet).encode('ASCII', 'ignore').decode()
 
 	return tweet
 
 def strip_punctuation(s):
+	"""
+	Remove punctuation characters from the string.
+	"""
 	punctuation = '!"#$&\'()*+,-./:;<=>?%@[\\]^_`{|}~…'
 	return ''.join(c for c in s if c not in punctuation)
     
 def format(tweet):
+	"""
+	Normalize one post into a list of uppercase tokens.
+
+	Removes URLs, datetimes, numbers, accents, mentions, hashtags, emojis
+	and punctuation, then joins/normalizes known compound expressions and
+	domain vocabulary from the original studies. (Shadows the builtin
+	``format`` inside this module, as in the research code.)
+	"""
 
 	tweet = tweet.upper()
 	tweet	=	tweet.replace("Ç","XCEDILHAX")
@@ -228,6 +255,18 @@ def format(tweet):
 
     
 def pre_processor(tweet, stop_words=None, stem=None):
+	"""
+	Preprocess one post into a token list, or ``None`` if nothing remains.
+
+	Args:
+	    tweet (str): Raw post text.
+	    stop_words (bool): When truthy, remove Portuguese stopwords plus any words
+	        listed in an optional ``customstopwords.txt`` next to the script.
+	    stem (bool): When truthy, apply the RSLP stemmer (Portuguese).
+
+	Tokens of 30+ characters are dropped. The thesis pipeline calls this
+	with ``stop_words=True`` and ``stem=None``.
+	"""
 
 
 	pattern	=	r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\(\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+'

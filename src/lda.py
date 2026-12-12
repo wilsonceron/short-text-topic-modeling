@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""
+LDA baseline for short-text topic modeling (Gensim).
+
+Reads the same CSV input, applies the same preprocessing and runs over
+the same time windows as the proposed word-network method, so the
+comparison in the thesis is made on identical data. For each window it
+builds a Gensim dictionary, transforms the bag-of-words corpus with
+TF-IDF and trains ``LdaMulticore``.
+"""
+
 import sys
 import csv
 import itertools
@@ -25,6 +35,14 @@ from pprint import pprint
 #https://towardsdatascience.com/topic-modeling-and-latent-dirichlet-allocation-in-python-9bf156893c24
 
 def	readOptions():
+	"""
+	Parse command-line options and return them as a dict.
+
+	Common options: ``-i/--input`` and ``-o/--output`` (required) and
+	``-r/--interval`` time-window length in days (default 7). The
+	word-network CLI adds ``-a/--algorithm``; the LDA/LSA baselines add
+	the required ``-t/--topics``.
+	"""
 
 	status = False
 
@@ -46,6 +64,13 @@ def	readOptions():
 	return {"success":status, "input":argument.input, "output":argument.output, "interval":argument.interval,  "topics":argument.topics}
 
 def find_thread(tweet, dataframe, i, index_list,tid_list):
+	"""
+	Join consecutive posts posted within 120 seconds into one document.
+
+	Recursively merges the next post of the ordered window when the time
+	gap is at most two minutes, preserving chronological order, and
+	returns the merged token list, the last consumed index and tweet ids.
+	"""
 	size =	len(index_list)
 	tid_list.append(dataframe['t_id'][index_list[i]])
 	if ( (i+1) <size ):	
@@ -67,9 +92,18 @@ def find_thread(tweet, dataframe, i, index_list,tid_list):
 		return tweet, i	,tid_list	
 
 def lemmatize_stemming(text):
+	"""
+	Lemmatize (verb form) then stem a token.
+
+	Note: relies on a module-level ``stemmer`` from the original research
+	setup and is not used by the current pipeline.
+	"""
 	return stemmer.stem(WordNetLemmatizer().lemmatize(text, pos='v'))
 
 def preprocess(text):
+	"""
+	Tokenize text with Gensim, dropping English stopwords and short tokens.
+	"""
 	result = []
 	for token in gensim.utils.simple_preprocess(text):
 		if token not in gensim.parsing.preprocessing.STOPWORDS and len(token) > 3:
@@ -77,6 +111,9 @@ def preprocess(text):
 	return result
 
 def save_topics(path, lda_model , n_topics, fileName):
+	"""
+	Write LDA topics (id and weighted words) to a text file.
+	"""
 
 	f=open(	 path+'/'+fileName+'.txt', 'w'	)
 	f.write("Topics informations\n\n")
@@ -88,6 +125,14 @@ def save_topics(path, lda_model , n_topics, fileName):
 
 
 def period_loop(path, single_date, end_date, interval, df, n_topics, outputfile):
+	"""
+	Train LDA over consecutive time windows of ``interval`` days.
+
+	Per window: merge threads, tokenize with :func:`preprocess`, build a
+	Gensim dictionary (terms in at most half the documents), transform
+	bag-of-words with TF-IDF and train ``LdaMulticore`` with 2 passes and
+	4 workers, saving topics to a dated subfolder.
+	"""
 
 	while single_date <=(end_date):
 		since			=	single_date
@@ -130,6 +175,14 @@ def period_loop(path, single_date, end_date, interval, df, n_topics, outputfile)
 
 
 def main(argv):
+	"""
+	Read the input CSV, preprocess posts and run the whole-period and
+	per-window analyses.
+
+	Input rows are ``datetime,id,author,text`` with datetime formatted as
+	``YYYY-MM-DD HH:MM:SS``; posts with at most one token after
+	preprocessing are dropped.
+	"""
 
 	result	=	readOptions()
 	if	not result.get("success"):

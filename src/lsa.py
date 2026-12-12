@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""
+LSA baseline for short-text topic modeling (scikit-learn).
+
+Reads the same CSV input, applies the same preprocessing and runs over
+the same time windows as the proposed word-network method. For each
+window it builds a TF-IDF matrix (1-3 grams), reduces it with
+randomized SVD, writes the top terms per component and saves a
+KMeans/UMAP cluster plot.
+"""
+
 import sys
 import csv
 import itertools
@@ -22,6 +32,14 @@ from io import StringIO
 
 
 def	readOptions():
+	"""
+	Parse command-line options and return them as a dict.
+
+	Common options: ``-i/--input`` and ``-o/--output`` (required) and
+	``-r/--interval`` time-window length in days (default 7). The
+	word-network CLI adds ``-a/--algorithm``; the LDA/LSA baselines add
+	the required ``-t/--topics``.
+	"""
 
 	status = False
 
@@ -43,6 +61,13 @@ def	readOptions():
 	return {"success":status, "input":argument.input, "output":argument.output, "interval":argument.interval,  "topics":argument.topics}
 
 def find_thread(tweet, dataframe, i, index_list,tid_list):
+	"""
+	Join consecutive posts posted within 120 seconds into one document.
+
+	Recursively merges the next post of the ordered window when the time
+	gap is at most two minutes, preserving chronological order, and
+	returns the merged token list, the last consumed index and tweet ids.
+	"""
 	size =	len(index_list)
 	tid_list.append(dataframe['t_id'][index_list[i]])
 	if ( (i+1) <size ):	
@@ -64,6 +89,9 @@ def find_thread(tweet, dataframe, i, index_list,tid_list):
 		return tweet, i	,tid_list	
 
 def save_topics(path, terms, VT, n_topics, fileName):
+	"""
+	Write the top 7 terms of each SVD component (topic) to a text file.
+	"""
 
 	f=open(	 path+'/'+fileName+'.txt', 'w'	)
 	f.write("Topics informations\n\n")
@@ -80,6 +108,12 @@ def save_topics(path, terms, VT, n_topics, fileName):
 
 
 def save_clusters(path, X, U, Sigma, num_clusters, fileName):
+	"""
+	Cluster documents with KMeans and save a UMAP scatter plot PNG.
+
+	Documents are embedded from the SVD factors (``U * Sigma``); cluster
+	labels color the points.
+	"""
 
 	km = KMeans(n_clusters=min(num_clusters, X.shape[0]), n_init=10)
 	km.fit(X)
@@ -97,6 +131,14 @@ def save_clusters(path, X, U, Sigma, num_clusters, fileName):
 	plt.close(fig)
 
 def period_loop(path, single_date, end_date, interval, df, n_topics, outputfile):
+	"""
+	Run LSA over consecutive time windows of ``interval`` days.
+
+	Per window: merge threads, vectorize with TF-IDF (max 10,000 features,
+	1-3 grams, terms in at most half the documents), reduce with
+	randomized SVD, and save top terms plus a cluster plot to a dated
+	subfolder.
+	"""
 
 	while single_date <=(end_date):
 		since			=	single_date
@@ -144,6 +186,14 @@ def period_loop(path, single_date, end_date, interval, df, n_topics, outputfile)
 
 
 def main(argv):
+	"""
+	Read the input CSV, preprocess posts and run the whole-period and
+	per-window analyses.
+
+	Input rows are ``datetime,id,author,text`` with datetime formatted as
+	``YYYY-MM-DD HH:MM:SS``; posts with at most one token after
+	preprocessing are dropped.
+	"""
 
 	result	=	readOptions()
 	if	not result.get("success"):

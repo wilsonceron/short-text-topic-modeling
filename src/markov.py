@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""
+Command-line entry point for the proposed topic-modeling method.
+
+Reads a CSV of timestamped short posts, preprocesses the text, groups
+consecutive posts from the same thread, and for the whole period and
+each time window builds a weighted word-transition network whose
+communities are interpreted as topics.
+"""
+
 import sys
 import csv
 import itertools
@@ -16,6 +25,14 @@ import markovChain
 
 
 def	readOptions():
+	"""
+	Parse command-line options and return them as a dict.
+
+	Common options: ``-i/--input`` and ``-o/--output`` (required) and
+	``-r/--interval`` time-window length in days (default 7). The
+	word-network CLI adds ``-a/--algorithm``; the LDA/LSA baselines add
+	the required ``-t/--topics``.
+	"""
 
 	status = False
 
@@ -37,6 +54,13 @@ def	readOptions():
 	return {"success":status, "input":argument.input, "output":argument.output, "interval":argument.interval,  "algorithm":argument.algorithm }
 
 def find_thread(tweet, dataframe, i, index_list,tid_list):
+	"""
+	Join consecutive posts posted within 120 seconds into one document.
+
+	Recursively merges the next post of the ordered window when the time
+	gap is at most two minutes, preserving chronological order, and
+	returns the merged token list, the last consumed index and tweet ids.
+	"""
 	size =	len(index_list)
 	tid_list.append(dataframe['t_id'][index_list[i]])
 	if ( (i+1) <size ):	
@@ -60,6 +84,9 @@ def find_thread(tweet, dataframe, i, index_list,tid_list):
 
 	
 def tweets_stats(path, filename, tweets, words, n_tweets):
+	"""
+	Write corpus statistics (post/word counts, lexical diversity) to a file.
+	"""
 	with open(path+'/'+filename+'_stats.txt', 'w') as filehandle:
 		filehandle.write( "Numero de tweets = %d\n" % n_tweets	)
 		filehandle.write( "Numero de palavras = %d\n" % len(words)	)
@@ -69,6 +96,13 @@ def tweets_stats(path, filename, tweets, words, n_tweets):
 
 
 def period_loop(path, single_date, end_date, interval, df, algorithm, outputfile):
+	"""
+	Build word networks over consecutive time windows of ``interval`` days.
+
+	Per window: merge threads, build the weighted word-transition
+	network, save corpus statistics and the edge list, and run community
+	detection with the chosen ``algorithm`` (Walktrap by default).
+	"""
 
 	while single_date <=(end_date):
 		since			=	single_date
@@ -106,6 +140,14 @@ def period_loop(path, single_date, end_date, interval, df, algorithm, outputfile
 
 
 def main(argv):
+	"""
+	Read the input CSV, preprocess posts and run the whole-period and
+	per-window analyses.
+
+	Input rows are ``datetime,id,author,text`` with datetime formatted as
+	``YYYY-MM-DD HH:MM:SS``; posts with at most one token after
+	preprocessing are dropped.
+	"""
 
 	result	=	readOptions()
 	if	not result.get("success"):

@@ -1,3 +1,12 @@
+"""
+Graph layer over python-igraph used by the topic-modeling pipeline.
+
+Wraps a directed weighted graph with vertex/edge attribute helpers,
+centrality and structural metrics, community-detection dispatch to
+igraph algorithms, and file exports (GML, CSV, word clouds, charts)
+for inspecting detected word communities.
+"""
+
 import igraph
 import numpy as np
 import time
@@ -13,9 +22,21 @@ import itertools
 #https://stackoverflow.com/questions/21976889/plotting-communities-with-python-igraph
 
 class ComplexNetwork:
+	"""
+	Directed weighted graph wrapper with metrics and community detection.
+
+	Args:
+	    path (str): Output directory, created if it does not exist.
+	    name (str): Label kept for the graph/output files.
+	    matrix (numpy.ndarray): Optional adjacency matrix; when given, an undirected
+	        weighted graph is built from it instead of an empty directed one.
+	"""
 
 
 	def __init__( self, path, name, matrix=None ):
+		"""
+		Create the output directory and the underlying igraph graph.
+		"""
 	
 		self.name			=	name		
 		self.path			=   path
@@ -27,33 +48,63 @@ class ComplexNetwork:
 			self.g 	=	igraph.Graph.Weighted_Adjacency((matrix).tolist(), mode = 'undirected',attr="weight", loops=False )
 
 	def add_vertices(self,n):
+		"""
+		Add ``n`` vertices to the graph.
+		"""
 		self.g.add_vertices(n)
 
 	def set_vs(self, attr, value ):
+		"""
+		Set vertex attribute ``attr`` to ``value`` for all vertices.
+		"""
 		self.g.vs[attr]=value
 	
 	def set_es(self, attr, value ):
+		"""
+		Set edge attribute ``attr`` to ``value`` for all edges.
+		"""
 		self.g.es[attr]=value
 
 	def add_edge(self, s,t, w=None ):
+		"""
+		Add a directed edge from ``s`` to ``t``, optionally weighted by ``w``.
+		"""
 		if w is None:
 			self.g.add_edge(s,t)
 		else:
 			self.g.add_edge(s,t,weight=w)
 
 	def getPath(self):
+		"""
+		Return the output directory path.
+		"""
 		return self.path
 
 	def writePickle(self,filename):
+		"""
+		Write the graph to ``<path>/<filename>.pickle``.
+		"""
 		self.g.write_pickle(self.path+"/"+filename+".pickle")
 
 	def getDiameter (self):
+		"""
+		Return the graph diameter, treating edges as undirected.
+		"""
 		return  self.g.diameter( directed = False )
 
 	def getShortest_paths(self):
+		"""
+		Return all-pairs shortest-path lengths from igraph.
+		"""
 		return  self.g.shortest_paths()
 
 	def getShortestPathMean (self):
+		"""
+		Compute mean finite shortest-path length per vertex.
+
+		Unreachable pairs are ignored; the result is stored as the
+		``shortestPathMean`` vertex attribute and also returned.
+		"""
 
 		path=self.g.shortest_paths()
 		line = len(path) 
@@ -76,48 +127,84 @@ class ComplexNetwork:
 
 
 	def getNumberOfEdges (self):
+		"""
+		Return the number of edges in the graph.
+		"""
 		return  len( self.g.get_edgelist() )
 
 
 	def getNumberOfVertices (self):
+		"""
+		Return the number of vertices in the graph.
+		"""
 		return  len( self.g.degree() )	
 
 
 	def getAverageDegree (self):
+		"""
+		Return the mean vertex degree.
+		"""
 		return igraph.mean( self.g.degree() )
 
 	def getDegreeDistribution(self):
+		"""
+		Return igraph's degree distribution object.
+		"""
 		return self.g.degree_distribution()
 
 	def getDensity (self):
+		"""
+		Return the graph density.
+		"""
 		return  self.g.density()
 
 
 	def getAveragePath (self):
+		"""
+		Return the average shortest-path length.
+		"""
 		return  self.g.average_path_length()   	 
 
 
 	def getAverageClustering (self):
+		"""
+		Return the global transitivity (clustering) of the undirected graph.
+		"""
 		return  self.g.transitivity_undirected()
 
 
 	def getNumberOfComponents(self):
+		"""
+		Return the connected components of the graph.
+		"""
 		return  self.g.components() 
 
 	def getSizeOfBiggestComponent(self):
+		"""
+		Return the vertex count of the largest connected component.
+		"""
 		return  max(list(map(len,  self.g.components())))
 
 
 	def getDensity (self):
+		"""
+		Return the graph density.
+		"""
 		return  self.g.density()
 
 	def getDegree (self):
+		"""
+		Compute vertex degrees, store them as ``degree`` and return them.
+		"""
 		degree				=	self.g.degree()
 		self.g.vs["degree"]	=	degree
 		return	degree
 
 
 	def getStrength (self):
+		"""
+		Compute weighted degrees (strength), store and return them.
+		"""
 		weightedDegree				=	self.g.strength()
 		self.g.vs["weightedDegree"]	=	weightedDegree
 
@@ -125,6 +212,9 @@ class ComplexNetwork:
 
 
 	def getCloseness (self):
+		"""
+		Compute closeness centrality, store it as ``closeness`` and return it.
+		"""
 		closeness				=	self.g.closeness()
 		self.g.vs["closeness"]	=	closeness
 
@@ -132,6 +222,9 @@ class ComplexNetwork:
 
 
 	def getBetweenness (self):
+		"""
+		Compute betweenness centrality, store it and return it.
+		"""
 		betweenness					=	self.g.betweenness()
 		self.g.vs["betweenness"]	=	betweenness
 
@@ -139,6 +232,9 @@ class ComplexNetwork:
 
 
 	def getPagerank (self):
+		"""
+		Compute PageRank, store it as ``pagerank`` and return it.
+		"""
 		pagerank				=	self.g.pagerank()
 		self.g.vs["pagerank"]	=	pagerank
 
@@ -146,6 +242,9 @@ class ComplexNetwork:
 
 
 	def getClusterCoeficient (self):
+		"""
+		Compute local transitivity per vertex, store and return it.
+		"""
 
 		clusterCoeficient				=	self.g.transitivity_local_undirected()
 		self.g.vs["clusterCoeficient"]	=	clusterCoeficient
@@ -154,6 +253,9 @@ class ComplexNetwork:
 
 
 	def getEigenvectorCentrality(self):
+		"""
+		Compute eigenvector centrality, store it and return it.
+		"""
 		eigenvectorCentrality				=	self.g.eigenvector_centrality()
 		self.g.vs["eigenvectorCentrality"]	=	eigenvectorCentrality
 
@@ -162,6 +264,9 @@ class ComplexNetwork:
 
 
 	def setMetrics(self):
+		"""
+		Compute the default vertex metrics (degree, closeness, betweenness).
+		"""
 		self.getDegree					()
 		#self.getStrength				()
 		self.getCloseness				()
@@ -173,6 +278,9 @@ class ComplexNetwork:
 
 
 	def saveVertexClustering( self, clusters, fileName):
+		"""
+		Write cluster memberships, one cluster per line, to a text file.
+		"""
 
 		f=open(	fileName + ".txt" , 'w'	)
 		for i in range(len(clusters) ):
@@ -184,10 +292,16 @@ class ComplexNetwork:
 
 
 	def findLargestCluster(self):
+		"""
+		Return the giant (largest) connected component as a subgraph.
+		"""
 		return self.g.clusters().giant()		
 
 
 	def getVertexColors(self, cluster):
+		"""
+		Return an HTML color per vertex according to its cluster.
+		"""
 
 		coloringPalette	= igraph.drawing.colors.ClusterColoringPalette( len(	 cluster	)	)
 		rgba 			= coloringPalette.get_many( cluster.membership )
@@ -197,6 +311,9 @@ class ComplexNetwork:
 
 
 	def communityInfo( self, vertexClustering ):
+		"""
+		Print and return [index, size, share of vertices] per community.
+		"""
 		info=[]
 		vertices = self.getNumberOfVertices()
 		for i in range(0, len( vertexClustering ) ):
@@ -211,6 +328,9 @@ class ComplexNetwork:
 
 
 	def export(self,filename, fileFormat,path) :
+		"""
+		Placeholder kept from the research code; exports happen elsewhere.
+		"""
 
 		self.setMetrics()
 		self.g.save(path+"/"+filename+"."+fileFormat, format =fileFormat)
@@ -219,6 +339,16 @@ class ComplexNetwork:
 
 
 	def	selectAlgorithm(self, algorithmName):
+		"""
+		Run a named weighted community-detection algorithm on the giant component.
+
+		Supported names follow the thesis experiments: ``Betweenness``,
+		``Fastgreedy`` and ``Walktrap`` (128 steps) via dendrograms, plus
+		``Spinglass``, ``Modularity``, ``Label_propagation``, ``Multilevel``
+		(Louvain), ``Eigenvector``, ``Infomap`` and ``Leiden``. Membership is
+		stored as the ``group`` vertex attribute, clusters are written to a
+		text file, and a dict with ``success`` and ``comms`` is returned.
+		"""
 		gcopy	= self.g.copy()
 		self.g	= self.findLargestCluster()
 
@@ -280,6 +410,9 @@ class ComplexNetwork:
 
 
 	def communityDetection(self, path, algorithm,word_freq, tweets):
+		"""
+		Run community detection on the word network via ComplexNetwork.
+		"""
 
 		start_time = time.time()
 		result  = self.selectAlgorithm(	algorithm	)
@@ -297,6 +430,9 @@ class ComplexNetwork:
 
 
 	def generate_wordcloud(self,path, d, mask, filename):
+		"""
+		Save a word-cloud PNG from a word-frequency dict (zeros removed).
+		"""
 
 		#remove zeros
 		dictionary = {key:val for key, val in d.items() if val > 0.0}
@@ -314,6 +450,9 @@ class ComplexNetwork:
 
 
 	def save_comm_Info( self, path, fileName, g_size, g_edges,comms_size, n_edges, comms_percent, algorithm, total_tweets, c_tweets, comm_tweets_percent):
+		"""
+		Write graph/community size and tweet-share statistics to a text file.
+		"""
 
 		f=open(	 path+'/'+fileName+'_info.txt', 'w'	)
 		f.write("Some informations\n\n ")
@@ -337,6 +476,9 @@ class ComplexNetwork:
 
 
 	def export_dict(self, path, filename, data, header):
+		"""
+		Write a word-to-value dict as a sorted tab-separated CSV file.
+		"""
 		if data:
 			data = dict(sorted(data.items(), key=lambda v: v[1], reverse=True))
 			with open(path+'/'+filename+'.csv', 'w') as filehandle:
@@ -348,6 +490,9 @@ class ComplexNetwork:
 						filehandle.write('%s\t%d\n' % (key,value))
 
 	def dict_to_chart_bar(self, path, filename, data):
+		"""
+		Save a bar chart PNG of a word-to-count dict, sorted descending.
+		"""
 
 		if data:
 			data = dict(sorted(data.items(), key=lambda v: v[1], reverse=True))
@@ -371,6 +516,9 @@ class ComplexNetwork:
 			plt.close()
 
 	def save_edges(self,path, fileName, graph=None):
+		"""
+		Delegate edge-list CSV export to the underlying ComplexNetwork.
+		"""
 		if graph:
 			g	=	graph
 		else:
@@ -389,6 +537,13 @@ class ComplexNetwork:
 
 
 	def get_wid_fromTweet(self, tweet,g):
+		"""
+		Map a tweet's word transitions onto a subgraph's vertex indices.
+
+		Returns the tweet ids, the set of transition index pairs and the word
+		list when every transition exists in ``g``; otherwise empty results,
+		so partial tweets are discarded.
+		"""
 		t_id_list, words	= tweet
 		wid_list	=	[]
 		words_list	=	[]
@@ -418,6 +573,9 @@ class ComplexNetwork:
 		
 
 	def get_tweets(self,path, filename, tweets, g):
+		"""
+		Write tweets fully contained in subgraph ``g`` to CSV; return their count.
+		"""
 		edges			=	set(g.get_edgelist())
 		file_string="tweet_id,tweet\n"
 
@@ -442,6 +600,13 @@ class ComplexNetwork:
 
 
 	def	comms_to_cloud(self, path, comms,word_freq, algorithm, tweets):
+		"""
+		Export word clouds, charts, GML and statistics for the largest communities.
+
+		Writes whole-graph files plus, for up to five largest communities,
+		subgraph GML, edges, tweets, degree/frequency/betweenness/closeness
+		tables and word clouds under ``comm_<i>_<percent>`` folders.
+		"""
 
 
 		total_tweets	=	self.get_tweets(self.path,'tweets',tweets, self.g)
@@ -545,6 +710,9 @@ class ComplexNetwork:
 			print()
 
 	def plot(	self, filename,	mylayout=None , membership=None):
+		"""
+		Save an SVG plot of the graph, optionally graying inter-community edges.
+		"""
 
 		if mylayout is None:
 			mylayout= "large"	
